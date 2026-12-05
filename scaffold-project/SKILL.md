@@ -83,10 +83,18 @@ creating it.** That is the one choice here that can't be taken back.
 
 ### 4. Build it locally
 
-In the target folder, on `main`:
+For a new repository, in the target folder, on `main`:
 
 ```bash
 git init -b main
+```
+
+**On a gap-fill run, work in a worktree on a new branch, never in the user's
+working copy**, which may hold uncommitted work the scaffold must not touch:
+
+```bash
+git -C "<repo>" fetch origin
+git -C "<repo>" worktree add -b chore/repository-baseline "<scratch path>" "origin/<default>"
 ```
 
 1. **The stack layer first, if there is a stack.** Use the ecosystem's own
@@ -116,6 +124,9 @@ Each of these is a gate. Run each one on its own and report its result.
   CI runs. A workflow whose command has never been run is a guess about it.
   Run it once more against something deliberately broken, such as a failing
   assertion or a syntax error, to confirm it can actually go red. Then revert.
+  If the tests need a service such as a database, start a throwaway one
+  configured the way CI configures it, not the user's development instance
+  and its data.
 - **Nothing ignored was staged, and nothing secret.** Check `git status
   --short` against the files you meant to create, and `git check-ignore -v
   .env` (if one exists) to confirm the ignore rule actually matches it.
@@ -135,6 +146,12 @@ gh repo create "<name>" --private --source . --push --description "<description>
 Use `--public` only if step 3 confirmed it. If `gh repo create` fails because
 the name is taken, stop and ask. Don't invent a variant name.
 
+**On a gap-fill run, commit on the worktree's branch and open a pull request
+with `create-pr`**, even if the project commits straight to its default branch:
+the user should review the files together. If `.gitattributes` changed, stage
+with `git add --renormalize .` and check that only the intended files are
+staged, since a new line-ending rule can rewrite every file it matches.
+
 ### 7. Configure the settings, then read them back
 
 ```bash
@@ -145,20 +162,38 @@ gh repo view --json name,visibility,defaultBranchRef,deleteBranchOnMerge,hasWiki
 gh api "repos/{owner}/{repo}" -q '"\(.squash_merge_commit_title) \(.squash_merge_commit_message)"'
 ```
 
-`pr-title-commits` should read back as `PR_TITLE COMMIT_MESSAGES`. `gh repo
-view --json` doesn't expose those two fields, so they come from the API.
-Pass only the flags for settings the user kept. Compare what you read back
-against the approved table, row by row, and report any mismatch. A setting
-that was sent but not applied looks the same as one that was applied until
-something depends on it.
+Pass only the flags for settings the user kept. `pr-title-commits` reads back
+from the API as `PR_TITLE COMMIT_MESSAGES`. Compare everything against the
+approved table and report any mismatch: a setting sent but not applied looks
+applied until something depends on it.
 
-### 8. Hand over
+### 8. Wait for CI's first run
+
+**The scaffold isn't finished until the first CI run has passed.** A green
+local run can rest on what the machine already has (a cached build tool, an
+installed SDK) that a fresh runner lacks. On `readlater`, CI failed downloading
+Maven, which the local wrapper had cached and never fetched.
+
+```bash
+gh pr checks <number> --watch        # gap-fill run, on its pull request
+gh run watch "$(gh run list --limit 1 --json databaseId -q '.[0].databaseId')" --exit-status
+```
+
+If it fails, read `gh run view <id> --log-failed` or use `triage-ci`. Rerun
+**once**, only for something visibly transient, such as a download whose URL
+you have confirmed resolves, and report both runs. Fix any other failure.
+
+### 9. Hand over
+
+On a gap-fill run, first `git worktree remove` it, and check that `git status`
+in the user's working copy matches what step 1 saw.
 
 Report, briefly:
 
 - the local path and the GitHub URL;
 - the files created, and the settings confirmed in step 7;
 - each gate from step 5 and its result;
+- the first CI run's result, and any rerun with the reason for it;
 - what was deliberately not created (key documents, CI if there is no stack),
   and what will create it.
 
@@ -169,8 +204,8 @@ running this skill again once it is chosen adds the stack layer and CI.
 
 ## Guidelines
 
-- **Never overwrite an existing file.** On a gap-fill run, show what would
-  change and let the user decide, one file at a time.
+- **Never overwrite an existing file.** On a gap-fill run, show in the table
+  what each change adds to it, and let the user decide.
 - **Every default can be changed. None can be skipped silently.** A default the
   user didn't see is a decision made for them.
 - Ask only what the defaults doc, the plan, or the folder can't answer.
@@ -180,5 +215,4 @@ running this skill again once it is chosen adds the stack layer and CI.
 - If the user changes the same default on two projects in a row, offer to
   change it in the defaults doc rather than asking a third time.
 - Keep generated files short and true. Every line in a scaffolded `CLAUDE.md`
-  is read by every future session, so a vague line costs something on every
-  run.
+  is read by every future session.
