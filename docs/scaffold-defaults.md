@@ -36,7 +36,7 @@ they would give up.
 | Issues | On | The tracker `plan-project` and `file-issue` file into. |
 | Wiki | Off | Documentation lives in the repo, where a change and its docs can land in one pull request. |
 | Projects (boards) | Off | Milestones and issue dependencies hold the sequence; a board is a second copy. |
-| Merge methods | GitHub's defaults (all three allowed) | No project here has needed to restrict them. |
+| Merge methods | **Squash only**, commit message set to the PR title plus the list of branch commits (`pr-title-commits`) | One PR becomes one commit on `main`, titled with the PR title, which already follows the house format. It can be undone with one `git revert`, and review-fix commits don't pile up on `main`. `pr-title-commits` uses the PR title even for a one-commit PR, where GitHub's default would use the commit's title. The cost: separate commits on a branch (a `Docs -` commit beside a `Feature -` one) become one commit on `main`, and checking that a PR landed means checking its merge commit, since the branch's own commits never reach `main`. |
 | License | None if private; ask if public (recommend MIT) | A private repo without a license is all rights reserved, which is what's wanted. A public one without a license can't legally be reused. |
 
 ### Files

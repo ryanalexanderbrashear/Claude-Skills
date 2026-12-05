@@ -138,10 +138,15 @@ the name is taken, stop and ask. Don't invent a variant name.
 ### 7. Configure the settings, then read them back
 
 ```bash
-gh repo edit --delete-branch-on-merge --enable-wiki=false --enable-projects=false
-gh repo view --json name,visibility,defaultBranchRef,deleteBranchOnMerge,hasWikiEnabled,hasProjectsEnabled,hasIssuesEnabled
+gh repo edit --delete-branch-on-merge --enable-wiki=false --enable-projects=false \
+  --enable-squash-merge --squash-merge-commit-message pr-title-commits \
+  --enable-merge-commit=false --enable-rebase-merge=false
+gh repo view --json name,visibility,defaultBranchRef,deleteBranchOnMerge,hasWikiEnabled,hasProjectsEnabled,hasIssuesEnabled,squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed
+gh api "repos/{owner}/{repo}" -q '"\(.squash_merge_commit_title) \(.squash_merge_commit_message)"'
 ```
 
+`pr-title-commits` should read back as `PR_TITLE COMMIT_MESSAGES`. `gh repo
+view --json` doesn't expose those two fields, so they come from the API.
 Pass only the flags for settings the user kept. Compare what you read back
 against the approved table, row by row, and report any mismatch. A setting
 that was sent but not applied looks the same as one that was applied until
