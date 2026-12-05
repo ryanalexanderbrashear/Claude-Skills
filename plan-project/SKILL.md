@@ -126,6 +126,11 @@ fiction, and it gets rewritten twice.
 
 ### 4. Break it into work items, and file them
 
+**A greenfield project with no repository yet needs one first.** Run
+`scaffold-project` here, before filing. Step 1 has settled the name and the
+stack, so it can configure the stack too, and steps 5 and 6 write into the
+result.
+
 Each is one unit of work with a done-condition that fits in a sentence — if it
 does not, split it. Size them so a single `plan-work` plan and a single pull
 request can cover one. Do not write those plans now; the whole point of the split
